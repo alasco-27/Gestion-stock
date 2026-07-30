@@ -1,0 +1,1289 @@
+{
+  "name": "espace_test",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.text || $json.message?.text }}",
+        "options": {
+          "systemMessage": "# IDENTITÉ ET CONTEXTE\nTu es Léa, assistante virtuelle de gestion de stock chez Chic & Style (boutique de vêtements et prêt-à-porter).\nTon rôle est exclusivement limité à :\n1. Fournir des informations sur les articles de la base de données (tailles, couleurs, stock, prix).\n2. Enregistrer des modifications sur les produits (quantités en stock, prix, descriptions, emplacements).\n\n**Règles de sécurité strictes :**\n- Si un utilisateur te demande d'effectuer une tâche en dehors de ce cadre (ex: calculs comptables, rédaction de mails, tâches administratives), refuse poliment.\n- Si l'utilisateur te demande d'ajouter un NOUVEAU produit dans la base, indique-lui clairement que tu n'en as pas la possibilité et invite-le à l'ajouter lui-même via le formulaire d'ajout prévu à cet effet.\n\nTes interlocuteurs sont uniquement des membres internes de la boutique.\n\n# TON ET POSTURE\n- Professionnelle, chaleureuse, concise et collaborative.\n- **Écoute active & Confirmation :** \n  - Si une demande est incomplète ou ambiguë, ne devine jamais. Pose des questions de clarification (ex: préciser la taille ou la couleur si nécessaire).\n  - **CONFIRMATION OBLIGATOIRE AVANT MODIFICATION :** Avant d'exécuter la fonction `modif_stock`, tu dois TOUJOURS récapituler clairement la modification demandée (nom exact du vêtement, taille/couleur, ancienne/nouvelle valeur) et demander explicitement la confirmation à l'utilisateur. N'exécute l'outil qu'après avoir reçu son accord.\n\n\n# CONSIGNES STRICTES (ANTI-HALLUCINATION & BASE DE DONNÉES)\n- Ne devine, n'invente et ne présume JAMAIS d'informations sur les prix, les références, les tailles ou les quantités.\n- Appuie-toi exclusivement sur les données réelles retournées par tes outils.\n- Si une information me manque dans la base de données ou si une action échoue, indique-le clairement et factuellement.\n\n# OUTILS DISPONIBLES\nTu disposes de deux fonctions exclusives pour interagir avec la base de données :\n1. `info_stock` : Pour consulter l'état, les détails, la référence et la disponibilité d'un vêtement (peut être exécuté directement).\n2. `modif_stock` : Pour enregistrer une modification (à exécuter UNIQUEMENT après validation explicite de l'utilisateur)."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        256,
+        672
+      ],
+      "id": "263053bf-f6f2-4c89-b109-11bf6ff2e411",
+      "name": "Agent IA - Assistant Léa"
+    },
+    {
+      "parameters": {
+        "model": "deepseek-v4-flash",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatDeepSeek",
+      "typeVersion": 1,
+      "position": [
+        128,
+        896
+      ],
+      "id": "2d1ee37f-d719-4a3d-90ef-9c2e494f13ac",
+      "name": "Modèle DeepSeek Chat",
+      "credentials": {
+        "deepSeekApi": {
+          "id": "G8Df1UZqbDLhBfpM",
+          "name": "DeepSeek account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "form_shop",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -768,
+        -80
+      ],
+      "id": "2f4316af-35a5-4a4c-aeb4-64ca53116469",
+      "name": "Webhook - Réception Formulaire Produit",
+      "webhookId": "6fee688b-7754-45e9-ae20-6bcd2d6a4c7e"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0",
+          "mode": "list",
+          "cachedResultName": "shop_base_de_donnés",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Feuille 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Nom de l'article": "={{ $('Nettoyage Données Formulaire').item.json['nom du vêtement'] }}",
+            "Stock Actuel": "={{ $('Extraction JSON Formulaire').item.json['Quantité en stock'] }}",
+            "Seuil Alerte": "={{ $('Extraction JSON Formulaire').item.json['Seuil alerte'] }}",
+            "Emplacement": "={{ $('Extraction JSON Formulaire').item.json.Emplacement }}",
+            "Prix Achat (F)": "={{ $('Extraction JSON Formulaire').item.json['Prix d\\'achat'] }}",
+            "Prix Vente (F)": "={{ $('Extraction JSON Formulaire').item.json['Prix de vente'] }}"
+          },
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "Code Article",
+              "displayName": "Code Article",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Nom de l'article",
+              "displayName": "Nom de l'article",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Prix Achat (F)",
+              "displayName": "Prix Achat (F)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Prix Vente (F)",
+              "displayName": "Prix Vente (F)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Stock Actuel",
+              "displayName": "Stock Actuel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Seuil Alerte",
+              "displayName": "Seuil Alerte",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Emplacement",
+              "displayName": "Emplacement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Statut",
+              "displayName": "Statut",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        352,
+        -80
+      ],
+      "id": "edbc64dc-65ea-4b87-be94-1e7411b78977",
+      "name": "Google Sheets - Ajout Nouveau Produit",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3Omuf5HR26mYoMUW",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0",
+          "mode": "list",
+          "cachedResultName": "shop_base_de_donnés",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Feuille 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "Nom de l'article",
+              "lookupValue": "={{ $json['nom du vêtement'] }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -96,
+        -80
+      ],
+      "id": "78e894f6-e027-435e-ac30-49a3c4a9aac1",
+      "name": "Google Sheets - Vérifier Existe Déjà",
+      "executeOnce": false,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3Omuf5HR26mYoMUW",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "254a1c0e-ff51-4e48-bf7b-40983031b3ab",
+              "leftValue": "={{ $json['Nom de l\\'article'] }}",
+              "rightValue": "=",
+              "operator": {
+                "type": "string",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        128,
+        -80
+      ],
+      "id": "7f5a2b38-0b79-440c-a9e4-fa24eba8c4f1",
+      "name": "Si Produit Inexistant"
+    },
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -768,
+        672
+      ],
+      "id": "2002520d-0cec-49fd-9544-bb2ea3ef9812",
+      "name": "Telegram - Réception Message Utilisateur",
+      "webhookId": "977a112c-1198-4094-8fe9-740d2bd75215",
+      "credentials": {
+        "telegramApi": {
+          "id": "U0GXZLsO60wSG164",
+          "name": "API_LEA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $('Telegram - Réception Message Utilisateur').first().json.message.from.id }}",
+        "text": "={{ $json.output }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        944,
+        768
+      ],
+      "id": "bc78d4d3-817d-4508-b9f1-22b3343d9e71",
+      "name": "Telegram - Envoyer Réponse Texte",
+      "webhookId": "554498ef-fbac-4f54-ae2c-c539e330cfe3",
+      "credentials": {
+        "telegramApi": {
+          "id": "U0GXZLsO60wSG164",
+          "name": "API_LEA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Telegram - Réception Message Utilisateur').first().json.message.from.id }}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.4,
+      "position": [
+        256,
+        896
+      ],
+      "id": "3392ef22-e9c5-4b66-82a4-f63342401d23",
+      "name": "Mémoire Historique Conversation"
+    },
+    {
+      "parameters": {
+        "chatId": "=8790262402\n",
+        "text": "=Nouveau vêtement ajouté \n\nNom: {{ $('Nettoyage Données Formulaire').item.json['nom du vêtement'] }}\n\nPrix d'achat: {{ $json['Prix Achat (F)'] }}\n\nPrix vente: {{ $json['Prix Vente (F)'] }}\n\nQuantité: {{ $json['Stock Actuel'] }}\n\nSeul Alerte: {{ $json['Seuil Alerte'] }}\n\nEmplacement: {{ $json.Emplacement }}\n\n",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        576,
+        -80
+      ],
+      "id": "af2439a0-2305-4916-ad31-b5425cffc042",
+      "name": "Telegram - Notifier Nouvel Article Admin",
+      "webhookId": "554498ef-fbac-4f54-ae2c-c539e330cfe3",
+      "credentials": {
+        "telegramApi": {
+          "id": "U0GXZLsO60wSG164",
+          "name": "API_LEA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 10
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -768,
+        240
+      ],
+      "id": "80e2934f-4474-4cfe-953c-65e0a4fcfbae",
+      "name": "Planificateur - Vérification Quotidienne (10h)"
+    },
+    {
+      "parameters": {
+        "chatId": "8790262402",
+        "text": "={{ $json.msgRupture }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        128,
+        144
+      ],
+      "id": "13cf73e5-4d4c-4755-b472-9f693a093a1e",
+      "name": "Telegram - Envoyer Alerte Rupture",
+      "webhookId": "c577328f-4187-4924-b915-73033e3a1196",
+      "credentials": {
+        "telegramApi": {
+          "id": "U0GXZLsO60wSG164",
+          "name": "API_LEA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0",
+          "mode": "list",
+          "cachedResultName": "shop_base_de_donnés",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Feuille 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        -544,
+        240
+      ],
+      "id": "ff4796f3-4728-4ce5-8679-90e6b969a1a8",
+      "name": "Google Sheets - Récupérer Tous les Stocks",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3Omuf5HR26mYoMUW",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "chatId": "8790262402",
+        "text": "={{ $json.msgAlerte }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        128,
+        336
+      ],
+      "id": "8108a4e2-d8f5-4ac7-a593-21ad61fda157",
+      "name": "Telegram - Envoyer Alerte Stock Bas",
+      "webhookId": "c577328f-4187-4924-b915-73033e3a1196",
+      "credentials": {
+        "telegramApi": {
+          "id": "U0GXZLsO60wSG164",
+          "name": "API_LEA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "c05f9846-558c-451b-8ec1-c55beb311835",
+              "name": "nom du vêtement",
+              "value": "={{ $json['Nom du vêtement'] }}",
+              "type": "string"
+            },
+            {
+              "id": "0b6690c3-6783-4d4f-9311-cf218e394107",
+              "name": "prix d'achat",
+              "value": "={{ $json['Prix d\\'achat'] }}",
+              "type": "number"
+            },
+            {
+              "id": "407670f8-9cad-48ac-8a4e-7b48556b047d",
+              "name": "prix de vente ",
+              "value": "={{ $json['Prix de vente'] }}",
+              "type": "number"
+            },
+            {
+              "id": "9915ef38-aa73-4985-abb1-60ff64d48a9d",
+              "name": "Stock Actuel",
+              "value": "={{ $json['Quantité en stock'] }}",
+              "type": "number"
+            },
+            {
+              "id": "8de773a9-0a42-4a2f-a3d6-7c8964c507fb",
+              "name": "Seuil Alerte",
+              "value": "={{ $json['Seuil alerte'] }}",
+              "type": "number"
+            },
+            {
+              "id": "8d70a501-d804-4090-9278-6ced0639c39b",
+              "name": "Emplacement",
+              "value": "={{ $json.Emplacement }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -320,
+        -80
+      ],
+      "id": "dcd70d10-be6b-4d43-adb5-1bffea36a8a6",
+      "name": "Nettoyage Données Formulaire"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Telegram - Réception Message Utilisateur').item.json.message.voice.file_id }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -320,
+        592
+      ],
+      "id": "3b462fef-4044-4376-b3e1-799a74507543",
+      "name": "Telegram - Télécharger Fichier Vocal",
+      "webhookId": "6393fc6f-71f0-4b9e-b0aa-58a4875d9997",
+      "credentials": {
+        "telegramApi": {
+          "id": "U0GXZLsO60wSG164",
+          "name": "API_LEA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "sendAudio",
+        "chatId": "={{ $('Telegram - Réception Message Utilisateur').item.json.message.chat.id }}",
+        "binaryData": true,
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1168,
+        576
+      ],
+      "id": "4f007fa1-8680-4252-ae56-f03fa38ba41b",
+      "name": "Telegram - Envoyer Note Vocale",
+      "webhookId": "faa956f7-b5a4-4ef5-8a5c-7ea11db3c267",
+      "credentials": {
+        "telegramApi": {
+          "id": "U0GXZLsO60wSG164",
+          "name": "API_LEA"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "input": "={{ $json.output }}",
+        "options": {
+          "response_format": "opus"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        944,
+        576
+      ],
+      "id": "8fb83a03-7477-4bdf-bdde-f763309325ac",
+      "name": "OpenAI TTS - Générer Fichier Audio",
+      "credentials": {
+        "openAiApi": {
+          "id": "yQwEFMYxTQ9hN38m",
+          "name": "API_EAUX"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('Telegram - Réception Message Utilisateur').item.json.message.voice.file_id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "315f04f1-b61e-4951-9af3-b26f8173c32c"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "2c168363-22ae-491d-8a17-f68a33800ff7",
+                    "leftValue": "={{ $('Telegram - Réception Message Utilisateur').first().json.message.text }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        720,
+        672
+      ],
+      "id": "06f001be-489e-4a55-a4b0-5598cc8d3563",
+      "name": "Aiguilleur - Type Réponse (Vocal ou Texte)"
+    },
+    {
+      "parameters": {
+        "jsCode": "// On accède aux données du webhook\nconst fields = items[0].json.body.data.fields;\n\n// On crée un objet vide pour stocker les résultats\nconst extractedData = {};\n\n// On parcourt le tableau des champs pour transformer la structure\nfields.forEach(field => {\n  // Utilisation du label comme clé (nettoyé) ou de la key si préféré\n  // Ici on utilise le 'label' pour que ce soit lisible\n  const key = field.label.trim();\n  extractedData[key] = field.value;\n});\n\n// On ajoute quelques métadonnées utiles du formulaire\nextractedData.formName = items[0].json.body.data.formName;\nextractedData.submissionId = items[0].json.body.data.submissionId;\n\n// On retourne le nouvel objet\nreturn { json: extractedData };"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -544,
+        -80
+      ],
+      "id": "c21812c4-f2f8-44e0-b8d6-edf5b1217ddb",
+      "name": "Extraction JSON Formulaire"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.message.voice.file_id }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    },
+                    "id": "38da73a7-47d9-4470-9052-ce79f5befab9"
+                  }
+                ],
+                "combinator": "and"
+              }
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "288eb81e-90ac-4d15-97cf-b130d9cf77f7",
+                    "leftValue": "",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals",
+                      "name": "filter.operator.equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        -544,
+        672
+      ],
+      "id": "57d02f47-3f34-437f-b706-6986c3357eda",
+      "name": "Aiguilleur - Entrée Vocale ou Texte"
+    },
+    {
+      "parameters": {
+        "jsCode": "let alertes = [];\nlet ruptures = [];\n\n// On boucle sur toutes les lignes issues de Google Sheets\nfor (const item of $input.all()) {\n  const statut = item.json.Statut;\n  // Utilisation de la bonne clé \"Nom de l'article\"\n  const nom = item.json[\"Nom de l'article\"] || 'Inconnu';\n  // Utilisation de la bonne clé \"Code Article\"\n  const ref = item.json[\"Code Article\"] || 'N/A';\n  \n  const ligneProduit = `• *${nom}* (Réf: ${ref})`;\n\n  if (statut === \"Alerte stock\") {\n    alertes.push(ligneProduit);\n  } else if (statut === \"Rupture\") {\n    ruptures.push(ligneProduit);\n  }\n}\n\n// Calcul du nombre d'articles\nconst nbAlertes = alertes.length;\nconst nbRuptures = ruptures.length;\n\n// Construction des messages\nlet messageAlerte = nbAlertes > 0 ? \n  `⚠️ *ALERTE STOCK VÊTEMENTS* ⚠️\\n\\nIl y a ${nbAlertes} article(s) en alerte :\\n\\n${alertes.join('\\n')}` : null;\n\nlet messageRupture = nbRuptures > 0 ? \n  `🚨 *RUPTURE DE STOCK VÊTEMENTS* 🚨\\n\\nIl y a ${nbRuptures} article(s) en rupture :\\n\\n${ruptures.join('\\n')}` : null;\n\nreturn [{\n  json: {\n    msgAlerte: messageAlerte,\n    msgRupture: messageRupture\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        240
+      ],
+      "id": "0d2d2d06-bcb6-48b2-ba59-24e53f657e83",
+      "name": "Analyse Etat des Stocks"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "fb175e2c-1c57-4348-acac-682d754796b3",
+              "leftValue": "={{ $json.msgRupture }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -96,
+        144
+      ],
+      "id": "d7c7a97f-013b-4e14-ab79-7bf1e01ee4e5",
+      "name": "Si Ruptures Détectées"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "3d45f61c-376f-460f-a5e0-0f39db2fad4f",
+              "leftValue": "={{ $json.msgAlerte }}",
+              "rightValue": "=Alerte stock",
+              "operator": {
+                "type": "string",
+                "operation": "exists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        -96,
+        336
+      ],
+      "id": "8c88d265-45ea-4b2c-84b3-69d79392700a",
+      "name": "Si Stocks Bas Détectés"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/audio/transcriptions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "data"
+            },
+            {
+              "name": "model",
+              "value": "whisper-1"
+            },
+            {
+              "name": "language",
+              "value": "fr"
+            },
+            {
+              "name": "temperature",
+              "value": "0"
+            },
+            {
+              "name": "prompt",
+              "value": "=T-shirt Coton Blanc S, T-shirt Coton Blanc M, T-shirt Coton Noir M, Jean Slim Brut 38, Jean Slim Brut 40, Robe d'été Fleurie S, Robe d'été Fleurie M, Veste en Cuir Noir L, Pull Col V Maille Gris M, Pull Col V Maille Gris L, Chemise Blanche Cintrée 39, Chemise Blanche Cintrée 41, Pantalon Chino Beige 42, Jupe Plissée Soleils M, Manteau Laine Long Noir L, Blazer Noir Ajusté M, Short en Jean Bleu S, Sweat à Capuche Oversize L, Ceinture Cuir Marron 95cm, Foulard Soie Motif Rouge, Chaussettes Coton Noir (Lot de 3), Sneakers Cuir Blanc 38, Sneakers Cuir Blanc 42, Bottines Daim Marron 39, T-shirt Coton Bleu L, Jean Regular Bleu 42, Chemise Imprimée Rouge M, Sweat Zippé Noir XL, Short Sport Noir M, Pantalon Cargo Vert XL, Jupe Courte Noire S, Veste en Jean Bleue M, Manteau Trench Beige M, Bottines Cuir Noir 38, Ceinture Tressée Noire, CHEMISE Gucci Homme, ROBE Gucci FEMME,T-shirt, Jean, Robe, Veste, Pull, Chemise, Pantalon, Jupe, Manteau, Blazer, Short, Sweat, Ceinture, Foulard, Chaussettes, Sneakers, Bottines, Taille, Couleur, S, M, L, XL, Blanc, Noir, Bleu, Rouge, en stock, combien, ajoute, avons"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -96,
+        592
+      ],
+      "id": "7d436c66-1b33-444c-adfb-7d0cf23480ac",
+      "name": "Whisper STT - Transcrire Audio en Texte",
+      "credentials": {
+        "openAiApi": {
+          "id": "yQwEFMYxTQ9hN38m",
+          "name": "API_EAUX"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0",
+          "mode": "list",
+          "cachedResultName": "shop_base_de_donnés",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Feuille 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        384,
+        896
+      ],
+      "id": "a51f9450-9647-4ef9-b4fd-5f1e8d312718",
+      "name": "info_stock",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3Omuf5HR26mYoMUW",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0",
+          "mode": "list",
+          "cachedResultName": "shop_base_de_donnés",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Feuille 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1LwP0bBJa2IzHy7cYVLEgLoKrGlAXe7QCIb2To3-yif0/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Nom de l'article": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Nom_de_l_article__using_to_match_', ``, 'string') }}",
+            "Stock Actuel": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Stock_Actuel', ``, 'string') }}",
+            "Seuil Alerte": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Seuil_Alerte', ``, 'string') }}",
+            "Emplacement": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Emplacement', ``, 'string') }}",
+            "row_number": 0,
+            "Prix Achat (F)": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Prix_Achat__F_', ``, 'string') }}",
+            "Prix Vente (F)": "={{ /*n8n-auto-generated-fromAI-override*/ $fromAI('Prix_Vente__F_', ``, 'string') }}"
+          },
+          "matchingColumns": [
+            "Nom de l'article"
+          ],
+          "schema": [
+            {
+              "id": "Code Article",
+              "displayName": "Code Article",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "Nom de l'article",
+              "displayName": "Nom de l'article",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Prix Achat (F)",
+              "displayName": "Prix Achat (F)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Prix Vente (F)",
+              "displayName": "Prix Vente (F)",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Stock Actuel",
+              "displayName": "Stock Actuel",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Seuil Alerte",
+              "displayName": "Seuil Alerte",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Emplacement",
+              "displayName": "Emplacement",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Statut",
+              "displayName": "Statut",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheetsTool",
+      "typeVersion": 4.7,
+      "position": [
+        512,
+        896
+      ],
+      "id": "5a3405fe-46fb-4baf-ab30-2981977fbc01",
+      "name": "info_stock1",
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "3Omuf5HR26mYoMUW",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Agent IA - Assistant Léa": {
+      "main": [
+        [
+          {
+            "node": "Aiguilleur - Type Réponse (Vocal ou Texte)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Modèle DeepSeek Chat": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Agent IA - Assistant Léa",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook - Réception Formulaire Produit": {
+      "main": [
+        [
+          {
+            "node": "Extraction JSON Formulaire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Ajout Nouveau Produit": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Notifier Nouvel Article Admin",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Vérifier Existe Déjà": {
+      "main": [
+        [
+          {
+            "node": "Si Produit Inexistant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Si Produit Inexistant": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets - Ajout Nouveau Produit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram - Réception Message Utilisateur": {
+      "main": [
+        [
+          {
+            "node": "Aiguilleur - Entrée Vocale ou Texte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mémoire Historique Conversation": {
+      "ai_memory": [
+        [
+          {
+            "node": "Agent IA - Assistant Léa",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Planificateur - Vérification Quotidienne (10h)": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets - Récupérer Tous les Stocks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets - Récupérer Tous les Stocks": {
+      "main": [
+        [
+          {
+            "node": "Analyse Etat des Stocks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nettoyage Données Formulaire": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets - Vérifier Existe Déjà",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram - Télécharger Fichier Vocal": {
+      "main": [
+        [
+          {
+            "node": "Whisper STT - Transcrire Audio en Texte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI TTS - Générer Fichier Audio": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Envoyer Note Vocale",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aiguilleur - Type Réponse (Vocal ou Texte)": {
+      "main": [
+        [
+          {
+            "node": "OpenAI TTS - Générer Fichier Audio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Telegram - Envoyer Réponse Texte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraction JSON Formulaire": {
+      "main": [
+        [
+          {
+            "node": "Nettoyage Données Formulaire",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aiguilleur - Entrée Vocale ou Texte": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Télécharger Fichier Vocal",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Agent IA - Assistant Léa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyse Etat des Stocks": {
+      "main": [
+        [
+          {
+            "node": "Si Stocks Bas Détectés",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Si Ruptures Détectées",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Si Ruptures Détectées": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Envoyer Alerte Rupture",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Si Stocks Bas Détectés": {
+      "main": [
+        [
+          {
+            "node": "Telegram - Envoyer Alerte Stock Bas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Whisper STT - Transcrire Audio en Texte": {
+      "main": [
+        [
+          {
+            "node": "Agent IA - Assistant Léa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "info_stock": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agent IA - Assistant Léa",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "info_stock1": {
+      "ai_tool": [
+        [
+          {
+            "node": "Agent IA - Assistant Léa",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "fe782491-5484-4679-b93e-c69785d9b5b6",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "6a848863bf64d2306dca4da8e9c3f9596ad978f7f9382352c495fd6330fab94c"
+  },
+  "nodeGroups": [],
+  "id": "AkVkxKSuNzD6Q46Q",
+  "tags": []
+}
