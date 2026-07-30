@@ -44,9 +44,9 @@
 
 ## 🚀 Comment importer ce workflow dans n8n
 
-1. Clonez ce dépôt ou téléchargez le fichier `workflow.json`.
+1. Clonez ce dépôt ou téléchargez le fichier `workflow_n8n.json`.
 2. Dans votre instance n8n, créez un nouveau workflow.
-3. Cliquez sur **Import from File** et choisissez `workflow.json`.
+3. Cliquez sur **Import from File** et choisissez `workflow_n8n.json`.
 4. Configurez vos clés d'API (Credentials) pour :
    - Telegram Bot API
    - DeepSeek API
@@ -59,5 +59,7 @@
 
 L'agent IA dispose de consignes de sécurité strictes (`System Prompt`) :
 - Périmètre limité à la consultation et à la mise à jour des stocks.
+
+  --Merci
 - Refus explicite des tâches administratives/comptables externes.
 - Redirection vers un formulaire officiel pour l'ajout de nouveaux produits.
