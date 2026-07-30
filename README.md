@@ -6,7 +6,7 @@
 
 ## 📸 Aperçu du Workflow
 
-![Architecture du Workflow n8n]![alt text](image-3.png)
+![Architecture du Workflow n8n]![alt text](image.png)
 
 ---
 
